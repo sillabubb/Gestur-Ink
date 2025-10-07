@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Drawing App</title>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One:wght@400&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #E3F2FD 0%, #BBDEFB 50%, #90CAF9 100%);
+            color: #1565C0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            gap: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+            /* Increased max-width to accommodate side panel */
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            font-weight: 400;
+            text-align: center;
+            font-size: 3rem;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .letter {
+            display: inline-block;
+            animation: bounce 2s infinite;
+            -webkit-text-stroke: 2px #000;
+            text-stroke: 2px #000;
+        }
+
+        .letter:nth-child(1) { color: #FF0000; animation-delay: 0s; }
+        .letter:nth-child(2) { color: #FF8C00; animation-delay: 0.1s; }
+        .letter:nth-child(3) { color: #FFD700; animation-delay: 0.2s; }
+        .letter:nth-child(4) { color: #32CD32; animation-delay: 0.3s; }
+        .letter:nth-child(5) { color: #00BFFF; animation-delay: 0.4s; }
+        .letter:nth-child(6) { color: #8A2BE2; animation-delay: 0.5s; }
+        .letter:nth-child(7) { color: #FF1493; animation-delay: 0.6s; }
+        .letter:nth-child(8) { color: #00FA9A; animation-delay: 0.7s; }
+        .letter:nth-child(9) { color: #FF6347; animation-delay: 0.8s; }
+        .letter:nth-child(10) { color: #4169E1; animation-delay: 0.9s; }
+
+        /* Repeating color pattern for longer titles */
+        .letter:nth-child(11) { color: #FF0000; animation-delay: 1.0s; }
+        .letter:nth-child(12) { color: #FF8C00; animation-delay: 1.1s; }
+        .letter:nth-child(13) { color: #FFD700; animation-delay: 1.2s; }
+        .letter:nth-child(14) { color: #32CD32; animation-delay: 1.3s; }
+        .letter:nth-child(15) { color: #00BFFF; animation-delay: 1.4s; }
+        .letter:nth-child(16) { color: #8A2BE2; animation-delay: 1.5s; }
+        .letter:nth-child(17) { color: #FF1493; animation-delay: 1.6s; }
+        .letter:nth-child(18) { color: #00FA9A; animation-delay: 1.7s; }
+        .letter:nth-child(19) { color: #FF6347; animation-delay: 1.8s; }
+        .letter:nth-child(20) { color: #4169E1; animation-delay: 1.9s; }
+
+        .letter:nth-child(21) { color: #FF0000; animation-delay: 2.0s; }
+        .letter:nth-child(22) { color: #FF8C00; animation-delay: 2.1s; }
+        .letter:nth-child(23) { color: #FFD700; animation-delay: 2.2s; }
+        .letter:nth-child(24) { color: #32CD32; animation-delay: 2.3s; }
+        .letter:nth-child(25) { color: #00BFFF; animation-delay: 2.4s; }
+        .letter:nth-child(26) { color: #8A2BE2; animation-delay: 2.5s; }
+        .letter:nth-child(27) { color: #FF1493; animation-delay: 2.6s; }
+        .letter:nth-child(28) { color: #00FA9A; animation-delay: 2.7s; }
+        .letter:nth-child(29) { color: #FF6347; animation-delay: 2.8s; }
+        .letter:nth-child(30) { color: #4169E1; animation-delay: 2.9s; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .main-interface {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            justify-content: center;
+            align-items: flex-start;
+            /* Align elements to the top */
+        }
+
+        .video-container {
+            position: relative;
+            flex-grow: 1;
+            /* Takes up available space */
+            width: 100%;
+            max-width: 850px;
+            aspect-ratio: 16 / 9;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(33, 150, 243, 0.3);
+            background-color: #000;
+        }
+
+        #video-canvas,
+        #drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #drawing-canvas {
+            z-index: 10;
+        }
+
+        #offscreen-video {
+            display: none;
+        }
+
+        /* Tool Panel Styling */
+        .tool-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 15px;
+            background: linear-gradient(135deg, #E1F5FE 0%, #B3E5FC 100%);
+            border: 2px solid #2196F3;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+            min-width: 100px;
+            flex-shrink: 0;
+            align-items: stretch;
+            height: 100%;
+        }
+
+        .tool-panel-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #90CAF9;
+        }
+
+        .tool-panel-group:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        /* Tool Buttons (Icon style) */
+        .tool-button {
+            position: relative;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.2);
+            text-align: center;
+            color: #fff;
+        }
+
+        .tool-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+        }
+
+        .tool-button.active {
+            box-shadow: 0 0 0 3px #2196F3, 0 0 15px 2px rgba(33, 150, 243, 0.4);
+        }
+
+        /* Tooltip implementation */
+        [data-label]:hover::after {
+            content: attr(data-label);
+            position: absolute;
+            left: 100%;
+            /* Position right of the button */
+            top: 50%;
+            transform: translateY(-50%);
+            margin-left: 10px;
+            padding: 5px 10px;
+            background: linear-gradient(135deg, #1976D2, #1565C0);
+            color: #fff;
+            border-radius: 4px;
+            white-space: nowrap;
+            z-index: 20;
+            font-size: 0.85rem;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Specific Button Colors */
+        #save-btn {
+            background: linear-gradient(135deg, #4CAF50, #45A049);
+            box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+        }
+
+        #save-btn:hover {
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        #toggle-view-btn {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+            box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+        }
+
+        #toggle-view-btn:hover {
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.4);
+        }
+
+        #eraser-btn {
+            background: linear-gradient(135deg, #9C27B0, #7B1FA2);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(156, 39, 176, 0.3);
+        }
+
+        #eraser-btn:hover {
+            box-shadow: 0 4px 15px rgba(156, 39, 176, 0.4);
+        }
+
+        #clear-btn {
+            background: linear-gradient(135deg, #FF5722, #E64A19);
+            box-shadow: 0 2px 8px rgba(255, 87, 34, 0.3);
+        }
+
+        #clear-btn:hover {
+            box-shadow: 0 4px 15px rgba(255, 87, 34, 0.4);
+        }
+
+        #help-btn {
+            background: linear-gradient(135deg, #00BCD4, #0097A7);
+            box-shadow: 0 2px 8px rgba(0, 188, 212, 0.3);
+        }
+
+        #help-btn:hover {
+            box-shadow: 0 4px 15px rgba(0, 188, 212, 0.4);
+        }
+
+        /* Color Picker, Slider, Selector Styling */
+        .input-control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 5px 0;
+            align-items: center;
+        }
+
+        .tool-label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #1565C0;
+        }
+
+        #color-picker {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #E0E0E0;
+            box-shadow: none;
+        }
+
+        #brush-size-slider {
+            width: 80%;
+            margin: 0;
+        }
+
+        #brush-type-selector {
+            background-color: #FFF;
+            color: #1565C0;
+            padding: 8px;
+            border: 2px solid #2196F3;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .status-box {
+            background: linear-gradient(135deg, #BBDEFB 0%, #90CAF9 100%);
+            border: 2px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 1rem;
+            width: 500px;
+            max-width: 500px;
+            box-shadow: 0 4px 10px rgba(33, 150, 243, 0.3);
+            min-height: 60px;
+            max-height: 60px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        #status-message {
+            color: #0D47A1;
+            font-weight: 700;
+            line-height: 1.2;
+            overflow: hidden;
+            white-space: nowrap;
+            width: 100%;
+            font-size: clamp(0.7rem, 2vw, 1rem);
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 768px) {
+            .main-interface {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .video-container {
+                max-width: 100%;
+            }
+
+            .tool-panel {
+                flex-direction: row;
+                /* Switch to horizontal layout for mobile panel */
+                flex-wrap: wrap;
+                justify-content: center;
+                width: 100%;
+                min-width: unset;
+            }
+
+            .tool-panel-group {
+                border-bottom: none;
+                flex-direction: row;
+                gap: 10px;
+                padding: 0;
+            }
+
+            .input-control-group {
+                flex-direction: row;
+                align-items: center;
+                gap: 5px;
+                padding: 0 10px;
+            }
+
+            .tool-label {
+                order: -1;
+                /* Place label before input on mobile */
+            }
+        }
+
+        /* Help Modal Styles */
+        .help-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+        }
+
+        .help-content {
+            background: linear-gradient(135deg, #E3F2FD 0%, #BBDEFB 100%);
+            margin: 2% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(33, 150, 243, 0.4);
+            border: 3px solid #2196F3;
+        }
+
+        .help-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #2196F3;
+        }
+
+        .help-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.8rem;
+            font-weight: 400;
+            margin: 0;
+            display: flex;
+            gap: 2px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .help-title .letter {
+            -webkit-text-stroke: 1.5px #000;
+            text-stroke: 1.5px #000;
+            animation: none;
+            margin-right: 1px;
+        }
+
+        .help-title .letter:nth-child(7), /* After "Gestur-" */
+        .help-title .letter:nth-child(11), /* After "Ink " */
+        .help-title .letter:nth-child(16), /* After "Help " */
+        .help-title .letter:nth-child(18) /* After "& " */ {
+            margin-right: 8px;
+        }
+
+        .help-section h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .help-section h3 i {
+            font-size: 1.1rem;
+            color: #1976D2;
+        }
+
+        .section-title {
+            display: flex;
+            gap: 1px;
+            align-items: center;
+        }
+
+        .section-title .letter {
+            font-family: 'Fredoka One', cursive;
+            font-weight: 400;
+            -webkit-text-stroke: 1px #000;
+            text-stroke: 1px #000;
+            margin-right: 0.5px;
+            animation: none; /* Disable animation for section titles */
+        }
+
+        .section-title .word-space {
+            margin-right: 8px;
+        }
+
+        .close-help {
+            background: none;
+            border: none;
+            color: #1565C0;
+            font-size: 2rem;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+
+        .close-help:hover {
+            background-color: rgba(33, 150, 243, 0.1);
+        }
+
+        .help-section {
+            margin-bottom: 25px;
+        }
+
+
+
+        .gesture-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .gesture-item {
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .gesture-name {
+            color: #1976D2;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .gesture-desc {
+            color: #424242;
+            line-height: 1.4;
+        }
+
+        .help-note {
+            background-color: rgba(33, 150, 243, 0.1);
+            border: 2px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            color: #1565C0;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>
+            <span class="letter">G</span><span class="letter">e</span><span class="letter">s</span><span class="letter">t</span><span class="letter">u</span><span class="letter">r</span><span class="letter">-</span><span class="letter">I</span><span class="letter">n</span><span class="letter">k</span>
+        </h1>
+        <p class="status-box">Status:&nbsp;&nbsp;<span id="status-message">Loading...</span></p>
+
+        <div class="main-interface">
+            <div class="video-container">
+                <!-- This canvas will display the video feed (always needs to be drawn here) -->
+                <canvas id="video-canvas"></canvas>
+                <!-- This canvas will display the drawing -->
+                <canvas id="drawing-canvas"></canvas>
+                <!-- A hidden video element to capture the webcam stream -->
+                <video id="offscreen-video" autoplay></video>
+            </div>
+
+            <!-- New Side Panel -->
+            <div id="tool-panel" class="tool-panel">
+
+                <!-- Group 1: Save, View & Help -->
+                <div class="tool-panel-group">
+                    <button id="save-btn" class="tool-button" data-label="Save Drawing">
+                        <i class="fas fa-save"></i>
+                    </button>
+                    <button id="toggle-view-btn" class="tool-button" data-label="Toggle Background">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button id="help-btn" class="tool-button" data-label="Help & Instructions">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                </div>
+
+                <!-- Group 2: Color Picker -->
+                <div class="tool-panel-group input-control-group">
+                    <span class="tool-label">Color:</span>
+                    <input type="color" id="color-picker" value="#F44336">
+                </div>
+
+                <!-- Group 3: Brush Size -->
+                <div class="tool-panel-group input-control-group">
+                    <span class="tool-label">Size:</span>
+                    <input type="range" id="brush-size-slider" min="2" max="50" value="5">
+                </div>
+
+                <!-- Group 4: Brush Type -->
+                <div class="tool-panel-group input-control-group">
+                    <span class="tool-label">Type:</span>
+                    <select id="brush-type-selector">
+                        <option value="round">Round Brush (Basic)</option>
+                        <option value="flat">Natural Flat</option>
+                        <option value="shader">Shader (Soft)</option>
+                        <option value="stencil">Stencil (Textured)</option>
+                        <option value="liner">Liner (Fine)</option>
+                    </select>
+                </div>
+
+                <!-- Group 5: Eraser & Clear -->
+                <div class="tool-panel-group">
+                    <button id="eraser-btn" class="tool-button" data-label="Eraser">
+                        <i class="fas fa-eraser"></i>
+                    </button>
+                    <button id="clear-btn" class="tool-button" data-label="Clear All">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="help-modal">
+        <div class="help-content">
+            <div class="help-header">
+                <h2 class="help-title">
+                    <span class="letter">G</span><span class="letter">e</span><span class="letter">s</span><span class="letter">t</span><span class="letter">u</span><span class="letter">r</span><span class="letter">-</span><span class="letter">I</span><span class="letter">n</span><span class="letter">k</span><span class="letter"> </span><span class="letter">H</span><span class="letter">e</span><span class="letter">l</span><span class="letter">p</span><span class="letter"> </span><span class="letter">&</span><span class="letter"> </span><span class="letter">I</span><span class="letter">n</span><span class="letter">s</span><span class="letter">t</span><span class="letter">r</span><span class="letter">u</span><span class="letter">c</span><span class="letter">t</span><span class="letter">i</span><span class="letter">o</span><span class="letter">n</span><span class="letter">s</span>
+                </h2>
+                <button class="close-help" id="close-help">&times;</button>
+            </div>
+
+            <div class="help-section">
+                <h3><i class="fas fa-hand-paper"></i> <span class="section-title">
+                    <span class="letter">G</span><span class="letter">e</span><span class="letter">t</span><span class="letter">t</span><span class="letter">i</span><span class="letter">n</span><span class="letter word-space">g</span><span class="letter">S</span><span class="letter">t</span><span class="letter">a</span><span class="letter">r</span><span class="letter">t</span><span class="letter">e</span><span class="letter">d</span>
+                </span></h3>
+                <ul class="gesture-list">
+                    <li class="gesture-item">
+                        <div class="gesture-name">1. Enable Drawing</div>
+                        <div class="gesture-desc">Show an open palm (spread your fingers wide) and hold for 1 second to enable drawing mode.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">2. Start Drawing</div>
+                        <div class="gesture-desc">Once enabled, point with your index finger to draw. The system tracks your fingertip movement.</div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3><i class="fas fa-magic"></i> <span class="section-title">
+                    <span class="letter">H</span><span class="letter">a</span><span class="letter">n</span><span class="letter word-space">d</span><span class="letter">G</span><span class="letter">e</span><span class="letter">s</span><span class="letter">t</span><span class="letter">u</span><span class="letter">r</span><span class="letter">e</span><span class="letter">s</span>
+                </span></h3>
+                <ul class="gesture-list">
+                    <li class="gesture-item">
+                        <div class="gesture-name">✋ Open Palm</div>
+                        <div class="gesture-desc">Spread all fingers wide and hold for 1 second to enable drawing mode. Required at the start of each session.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">👆 Drawing Gesture</div>
+                        <div class="gesture-desc">Point with your index finger while keeping other fingers relaxed. Move your finger to draw lines.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">✊ Closed Fist</div>
+                        <div class="gesture-desc">Make a tight fist and hold for 1 second to undo your last stroke. After undo, wait 1 second cooldown before drawing again.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">⏰ Auto-Exit Drawing</div>
+                        <div class="gesture-desc">Drawing mode automatically disables after 2 seconds of finger inactivity to prevent accidental marks. Show open palm again to re-enable.</div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3><i class="fas fa-tools"></i> <span class="section-title">
+                    <span class="letter">D</span><span class="letter">r</span><span class="letter">a</span><span class="letter">w</span><span class="letter">i</span><span class="letter">n</span><span class="letter word-space">g</span><span class="letter">C</span><span class="letter">o</span><span class="letter">n</span><span class="letter">t</span><span class="letter">r</span><span class="letter">o</span><span class="letter">l</span><span class="letter">s</span>
+                </span></h3>
+                <ul class="gesture-list">
+                    <li class="gesture-item">
+                        <div class="gesture-name">🎨 Color Picker</div>
+                        <div class="gesture-desc">Click the color picker to choose your drawing color. Changes apply to new strokes.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">📏 Brush Size</div>
+                        <div class="gesture-desc">Use the size slider to adjust brush thickness (2-50 pixels).</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">🖌️ Brush Types</div>
+                        <div class="gesture-desc">Select from Round, Square, or Line brush types for different drawing effects.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">🧽 Eraser</div>
+                        <div class="gesture-desc">Click the eraser button to switch to erasing mode. Use the same drawing gesture to erase.</div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3><i class="fas fa-camera"></i> <span class="section-title">
+                    <span class="letter">V</span><span class="letter">i</span><span class="letter">e</span><span class="letter word-space">w</span><span class="letter">C</span><span class="letter">o</span><span class="letter">n</span><span class="letter">t</span><span class="letter">r</span><span class="letter">o</span><span class="letter">l</span><span class="letter">s</span>
+                </span></h3>
+                <ul class="gesture-list">
+                    <li class="gesture-item">
+                        <div class="gesture-name">👁️ Toggle Background</div>
+                        <div class="gesture-desc">Switch between showing the webcam feed or a white background while drawing.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">💾 Save Drawing</div>
+                        <div class="gesture-desc">Save your artwork as an image file. Choose to save with webcam background or white background.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">🗑️ Clear Canvas</div>
+                        <div class="gesture-desc">Remove all drawings and start fresh with a clean canvas.</div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="help-section">
+                <h3><i class="fas fa-lightbulb"></i> <span class="section-title">
+                    <span class="letter">T</span><span class="letter">i</span><span class="letter">p</span><span class="letter word-space">s</span><span class="letter">f</span><span class="letter">o</span><span class="letter word-space">r</span><span class="letter">B</span><span class="letter">e</span><span class="letter">s</span><span class="letter word-space">t</span><span class="letter">R</span><span class="letter">e</span><span class="letter">s</span><span class="letter">u</span><span class="letter">l</span><span class="letter">t</span><span class="letter">s</span>
+                </span></h3>
+                <ul class="gesture-list">
+                    <li class="gesture-item">
+                        <div class="gesture-name">📍 Hand Position</div>
+                        <div class="gesture-desc">Keep your hand clearly visible in the camera frame. Avoid shadows and ensure good lighting.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">🎯 Steady Movements</div>
+                        <div class="gesture-desc">Make deliberate, steady movements for smooth lines. Quick jerky movements may not track well.</div>
+                    </li>
+                    <li class="gesture-item">
+                        <div class="gesture-name">⏱️ Gesture Timing</div>
+                        <div class="gesture-desc">Hold gestures for the full duration (1 second) for reliable detection.</div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="help-note">
+                <strong>Note:</strong> If drawing becomes unresponsive, try showing an open palm again to re-enable drawing mode. The system resets when no hand is detected.
+            </div>
+        </div>
+    </div>
+
+    <!-- MediaPipe and TensorFlow.js Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script>
+        const videoCanvas = document.getElementById('video-canvas');
+        const videoCtx = videoCanvas.getContext('2d');
+        const drawingCanvas = document.getElementById('drawing-canvas');
+        const drawingCtx = drawingCanvas.getContext('2d');
+        const videoElement = document.getElementById('offscreen-video');
+        const statusMessage = document.getElementById('status-message');
+        const saveBtn = document.getElementById('save-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const toggleViewBtn = document.getElementById('toggle-view-btn');
+        const eraserBtn = document.getElementById('eraser-btn');
+        const colorPicker = document.getElementById('color-picker');
+        const brushSizeSlider = document.getElementById('brush-size-slider');
+        const brushTypeSelector = document.getElementById('brush-type-selector');
+        const helpBtn = document.getElementById('help-btn');
+        const helpModal = document.getElementById('help-modal');
+        const closeHelpBtn = document.getElementById('close-help');
+
+        let lastPoint = null;
+        let drawingHistory = [];
+        const WHITE_BACKGROUND = '#FFFFFF';
+        let brushColor = colorPicker.value;
+        let brushSize = parseInt(brushSizeSlider.value);
+        let brushType = brushTypeSelector.value; // Initialize brush type
+        let isDrawing = false;
+        let isErasing = false;
+        let showVideo = true;
+
+        // Closed fist detection variables for undo
+        let fistStartTime = null;
+        let isFistDetected = false;
+        let undoCooldownEndTime = null;
+        const FIST_DURATION = 1000; // 1 second in milliseconds
+        const UNDO_COOLDOWN = 1000; // 1 second cooldown after undo
+
+        // Open palm detection variables for drawing activation
+        let palmStartTime = null;
+        let isPalmDetected = false;
+        let drawingEnabled = false;
+        const PALM_DURATION = 1000; // 1 second in milliseconds
+
+        // Auto-exit drawing mode variables
+        let lastFingerPosition = null;
+        let lastMovementTime = null;
+        let inactivityTimer = null;
+        const INACTIVITY_TIMEOUT = 2000; // 2 seconds in milliseconds
+        const MOVEMENT_THRESHOLD = 0.01; // Minimum movement to consider as active
+
+        // Constants for hand gesture detection
+        const INDEX_FINGER_TIP = 8;
+        const MIDDLE_FINGER_TIP = 12;
+        const RING_FINGER_TIP = 16;
+        const PINKY_FINGER_TIP = 20;
+
+        let statusTimeout;
+        
+        const setStatus = (message) => {
+            // Clear any existing timeout to prevent overlapping delays
+            if (statusTimeout) {
+                clearTimeout(statusTimeout);
+            }
+            
+            statusMessage.textContent = message;
+            
+            // Set a 1-second delay before allowing the next status change
+            statusTimeout = setTimeout(() => {
+                statusTimeout = null;
+            }, 1000);
+        };
+
+        // Undo function
+        const undoLastStroke = () => {
+            if (drawingHistory.length > 0) {
+                // Find the last complete stroke by looking for a break in continuity
+                let strokesRemoved = 0;
+                let lastSegment = drawingHistory[drawingHistory.length - 1];
+                
+                // Remove segments backwards until we find a break in the stroke
+                for (let i = drawingHistory.length - 1; i >= 0; i--) {
+                    const currentSegment = drawingHistory[i];
+                    
+                    // If this is the first segment we're removing, always remove it
+                    if (strokesRemoved === 0) {
+                        drawingHistory.pop();
+                        strokesRemoved++;
+                        lastSegment = currentSegment;
+                        continue;
+                    }
+                    
+                    // Check if this segment connects to the previous one we removed
+                    const nextSegment = drawingHistory[i + 1] || lastSegment;
+                    const isConnected = (
+                        Math.abs(currentSegment.to.x - nextSegment.from.x) < 5 &&
+                        Math.abs(currentSegment.to.y - nextSegment.from.y) < 5 &&
+                        currentSegment.color === nextSegment.color &&
+                        currentSegment.tool === nextSegment.tool &&
+                        currentSegment.size === nextSegment.size
+                    );
+                    
+                    if (isConnected) {
+                        // This segment is part of the same stroke
+                        drawingHistory.pop();
+                        strokesRemoved++;
+                        lastSegment = currentSegment;
+                    } else {
+                        // This segment is from a different stroke, stop here
+                        break;
+                    }
+                }
+                
+                setStatus(`Undone! Removed last stroke (${strokesRemoved} segments).`);
+                return true;
+            }
+            return false;
+        };
+
+        // Open palm detection function
+        const isOpenPalm = (landmarks) => {
+            // Check if all fingertips are above their respective knuckles (extended position)
+            const thumbTip = landmarks[4];
+            const thumbKnuckle = landmarks[3];
+            const indexTip = landmarks[8];
+            const indexKnuckle = landmarks[6];
+            const middleTip = landmarks[12];
+            const middleKnuckle = landmarks[10];
+            const ringTip = landmarks[16];
+            const ringKnuckle = landmarks[14];
+            const pinkyTip = landmarks[20];
+            const pinkyKnuckle = landmarks[18];
+
+            // For an open palm, fingertips should be higher (lower y value) than knuckles
+            // Also check fingers are spread apart
+            return (
+                indexTip.y < indexKnuckle.y &&
+                middleTip.y < middleKnuckle.y &&
+                ringTip.y < ringKnuckle.y &&
+                pinkyTip.y < pinkyKnuckle.y &&
+                thumbTip.y < thumbKnuckle.y &&
+                // Check fingers are reasonably spread apart
+                Math.abs(indexTip.x - middleTip.x) > 0.02 &&
+                Math.abs(middleTip.x - ringTip.x) > 0.02
+            );
+        };
+
+        // Palm detection function for drawing activation
+        const detectPalmForDrawing = (landmarks) => {
+            const currentTime = Date.now();
+            const isPalm = isOpenPalm(landmarks);
+            
+            if (isPalm && !isPalmDetected && !drawingEnabled) {
+                // Start of palm detection
+                isPalmDetected = true;
+                palmStartTime = currentTime;
+                setStatus('Open palm detected! Hold for 1 second to enable drawing...');
+            } else if (isPalm && isPalmDetected && !drawingEnabled) {
+                // Continue holding palm - check duration
+                if (currentTime - palmStartTime >= PALM_DURATION) {
+                    // Palm held long enough!
+                    isPalmDetected = false;
+                    palmStartTime = null;
+                    drawingEnabled = true;
+                    resetMovementTracking(); // Reset movement tracking when drawing is enabled
+                    setStatus('Drawing enabled! You can now draw.');
+                    return true;
+                }
+            } else if (!isPalm && isPalmDetected && !drawingEnabled) {
+                // Palm released before completion
+                isPalmDetected = false;
+                palmStartTime = null;
+                setStatus('Palm released. Hold open palm for 1 second to enable drawing.');
+            }
+            
+            return false;
+        };
+
+        // Auto-exit drawing mode function
+        const trackFingerMovement = (fingerPosition) => {
+            const currentTime = Date.now();
+            
+            if (lastFingerPosition) {
+                // Calculate movement distance
+                const distance = Math.sqrt(
+                    Math.pow(fingerPosition.x - lastFingerPosition.x, 2) + 
+                    Math.pow(fingerPosition.y - lastFingerPosition.y, 2)
+                );
+                
+                // Check if there's significant movement
+                if (distance > MOVEMENT_THRESHOLD) {
+                    lastMovementTime = currentTime;
+                    
+                    // Clear any existing inactivity timer
+                    if (inactivityTimer) {
+                        clearTimeout(inactivityTimer);
+                        inactivityTimer = null;
+                    }
+                    
+                    // Set new inactivity timer
+                    inactivityTimer = setTimeout(() => {
+                        if (drawingEnabled) {
+                            drawingEnabled = false;
+                            isDrawing = false;
+                            lastPoint = null;
+                            setStatus('Drawing mode auto-disabled due to inactivity. Show open palm to re-enable.');
+                        }
+                        inactivityTimer = null;
+                    }, INACTIVITY_TIMEOUT);
+                }
+            } else {
+                // First time tracking, initialize
+                lastMovementTime = currentTime;
+                
+                // Start inactivity timer
+                inactivityTimer = setTimeout(() => {
+                    if (drawingEnabled) {
+                        drawingEnabled = false;
+                        isDrawing = false;
+                        lastPoint = null;
+                        setStatus('Drawing mode auto-disabled due to inactivity. Show open palm to re-enable.');
+                    }
+                    inactivityTimer = null;
+                }, INACTIVITY_TIMEOUT);
+            }
+            
+            lastFingerPosition = { x: fingerPosition.x, y: fingerPosition.y };
+        };
+
+        // Reset movement tracking
+        const resetMovementTracking = () => {
+            lastFingerPosition = null;
+            lastMovementTime = null;
+            if (inactivityTimer) {
+                clearTimeout(inactivityTimer);
+                inactivityTimer = null;
+            }
+        };
+
+        // Closed fist detection function
+        const isClosedFist = (landmarks) => {
+            // Check if all fingertips are below their respective knuckles (closed position)
+            const thumbTip = landmarks[4];
+            const thumbKnuckle = landmarks[3];
+            const indexTip = landmarks[8];
+            const indexKnuckle = landmarks[6];
+            const middleTip = landmarks[12];
+            const middleKnuckle = landmarks[10];
+            const ringTip = landmarks[16];
+            const ringKnuckle = landmarks[14];
+            const pinkyTip = landmarks[20];
+            const pinkyKnuckle = landmarks[18];
+
+            // For a closed fist, fingertips should be lower (higher y value) than knuckles
+            // Also check thumb is folded inward
+            return (
+                indexTip.y > indexKnuckle.y &&
+                middleTip.y > middleKnuckle.y &&
+                ringTip.y > ringKnuckle.y &&
+                pinkyTip.y > pinkyKnuckle.y &&
+                Math.abs(thumbTip.x - indexTip.x) < 0.1 // Thumb close to other fingers
+            );
+        };
+
+        // Check if we're in undo cooldown period
+        const isInUndoCooldown = () => {
+            if (undoCooldownEndTime && Date.now() < undoCooldownEndTime) {
+                return true;
+            }
+            if (undoCooldownEndTime && Date.now() >= undoCooldownEndTime) {
+                undoCooldownEndTime = null; // Clear expired cooldown
+            }
+            return false;
+        };
+
+        // Fist detection function for undo
+        const detectFistForUndo = (landmarks) => {
+            const currentTime = Date.now();
+            const isFist = isClosedFist(landmarks);
+            
+            if (isFist && !isFistDetected) {
+                // Start of fist detection
+                isFistDetected = true;
+                fistStartTime = currentTime;
+                setStatus('Closed fist detected! Hold for 1 second to undo...');
+            } else if (isFist && isFistDetected) {
+                // Continue holding fist - check duration
+                if (currentTime - fistStartTime >= FIST_DURATION) {
+                    // Fist held long enough!
+                    isFistDetected = false;
+                    fistStartTime = null;
+                    // Start cooldown period
+                    undoCooldownEndTime = currentTime + UNDO_COOLDOWN;
+                    return undoLastStroke();
+                }
+            } else if (!isFist && isFistDetected) {
+                // Fist released before completion
+                isFistDetected = false;
+                fistStartTime = null;
+                setStatus('Fist released. Try again to undo.');
+            }
+            
+            return false;
+        };
+
+        const updateActiveButtons = () => {
+            // Update active state for the eraser button
+            if (isErasing) {
+                eraserBtn.classList.add('active');
+            } else {
+                eraserBtn.classList.remove('active');
+            }
+
+            // Update icon for Toggle Background based on state
+            const icon = toggleViewBtn ? toggleViewBtn.querySelector('i') : null; // Added safety check
+            if (icon) {
+                if (showVideo) {
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                } else {
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+            }
+        };
+
+        const isDrawingGesture = (landmarks) => {
+            if (!landmarks) return false;
+            // Check if index finger is higher than middle, ring, and pinky fingers
+            return landmarks[INDEX_FINGER_TIP].y < landmarks[MIDDLE_FINGER_TIP].y &&
+                landmarks[INDEX_FINGER_TIP].y < landmarks[RING_FINGER_TIP].y &&
+                landmarks[INDEX_FINGER_TIP].y < landmarks[PINKY_FINGER_TIP].y;
+        };
+
+        const hands = new Hands({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+            }
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults((results) => {
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                const indexTip = landmarks[INDEX_FINGER_TIP];
+
+                // Flip the x-coordinate to correctly map to the non-mirrored video view
+                const x = drawingCanvas.width - (indexTip.x * drawingCanvas.width);
+                const y = indexTip.y * drawingCanvas.height;
+
+                // Check for open palm gesture (enable drawing) - only if drawing not already enabled
+                if (!drawingEnabled) {
+                    detectPalmForDrawing(landmarks);
+                }
+
+                // Check for closed fist gesture (undo) - only if drawing is enabled
+                if (drawingEnabled) {
+                    detectFistForUndo(landmarks);
+                    // Track finger movement for auto-exit when drawing is enabled
+                    trackFingerMovement({ x: indexTip.x, y: indexTip.y });
+                }
+
+                const currentBrushType = brushTypeSelector.value;
+
+                // Check if we're in cooldown period
+                if (isInUndoCooldown()) {
+                    const remainingTime = Math.ceil((undoCooldownEndTime - Date.now()) / 1000);
+                    setStatus(`Drawing disabled for ${remainingTime} more second(s) after undo...`);
+                    isDrawing = false;
+                    lastPoint = null;
+                } else if (!drawingEnabled) {
+                    // Drawing not enabled yet
+                    if (!isPalmDetected) {
+                        setStatus('Show open palm for 1 second to enable drawing...');
+                    }
+                    isDrawing = false;
+                    lastPoint = null;
+                } else {
+                    // Drawing is enabled - normal drawing logic
+                    if (isDrawingGesture(landmarks) && !isClosedFist(landmarks)) {
+                        const currentSize = brushSize;
+                        const selectedOption = brushTypeSelector.options[brushTypeSelector.selectedIndex];
+                        const toolName = isErasing ? 'Eraser' : selectedOption.text;
+
+                        const toolStatus = isErasing
+                            ? `Erasing... (Size: ${currentSize})`
+                            : `Drawing... (Color: ${brushColor}, Brush: ${toolName}, Size: ${currentSize})`;
+                        
+                        // Only update status if not currently detecting fist
+                        if (!isFistDetected) {
+                            setStatus(toolStatus);
+                        }
+
+                        if (!isDrawing) {
+                            isDrawing = true;
+                            lastPoint = { x, y };
+                        }
+                        // Save the line segment with the correct tool type and properties
+                        drawingHistory.push({
+                            from: lastPoint,
+                            to: { x, y },
+                            color: isErasing ? null : brushColor,
+                            size: currentSize,
+                            tool: isErasing ? 'erase' : 'draw',
+                            type: isErasing ? null : currentBrushType // Save the brush type
+                        });
+                        lastPoint = { x, y };
+                    } else {
+                        isDrawing = false;
+                        lastPoint = null;
+                        // Only update status if not currently detecting fist
+                        if (!isFistDetected) {
+                            setStatus(showVideo ? 'Ready to draw. Webcam visible.' : 'Ready to draw. White background.');
+                        }
+                    }
+                }
+            } else {
+                isDrawing = false;
+                lastPoint = null;
+                isFistDetected = false; // Reset fist state when no hand detected
+                fistStartTime = null;
+                isPalmDetected = false; // Reset palm state when no hand detected
+                palmStartTime = null;
+                drawingEnabled = false; // Disable drawing when no hand detected
+                resetMovementTracking(); // Reset movement tracking when no hand detected
+                setStatus('No hand detected. Please show your hand to the camera.');
+            }
+        });
+
+        // Function to apply canvas settings based on brush type
+        const applyBrushSettings = (ctx, line) => {
+            // Reset common properties
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.globalAlpha = 1.0;
+            ctx.setLineDash([]);
+            ctx.lineWidth = line.size; // Default size from slider
+
+            if (line.tool === 'erase') {
+                // For real-time rendering and buffer drawing: Use destination-out to create transparency
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.strokeStyle = 'rgba(0,0,0,1)'; // Opaque color used just for destination-out to work
+            } else {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = line.color;
+
+                switch (line.type) {
+                    case 'round':
+                        break;
+                    case 'flat':
+                        ctx.lineCap = 'butt';
+                        ctx.lineJoin = 'miter';
+                        break;
+                    case 'shader':
+                        ctx.globalAlpha = 0.15;
+                        ctx.lineWidth = line.size + 10;
+                        break;
+                    case 'stencil':
+                        ctx.lineCap = 'round';
+                        ctx.globalAlpha = 0.9;
+                        ctx.setLineDash([1, line.size * 1.5]);
+                        break;
+                    case 'liner':
+                        ctx.lineWidth = 2;
+                        ctx.lineCap = 'round';
+                        break;
+                }
+            }
+        }
+
+        const renderLoop = () => {
+            // --- VIDEO CANVAS (Background Layer) ---
+            videoCtx.save();
+            videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
+
+            // 1. Determine and Draw the Background Layer (Always on video-canvas)
+            if (showVideo) {
+                // Draw live video (non-mirrored)
+                videoCtx.scale(-1, 1);
+                videoCtx.drawImage(videoElement, -videoCanvas.width, 0, videoCanvas.width, videoCanvas.height);
+            } else {
+                // Draw solid white background when webcam is hidden
+                videoCtx.fillStyle = WHITE_BACKGROUND;
+                videoCtx.fillRect(0, 0, videoCanvas.width, videoCanvas.height);
+            }
+            videoCtx.restore();
+
+            // --- DRAWING CANVAS (Foreground Layer) ---
+            drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+
+            // Draw all the stored lines from the history array on the drawing canvas
+            drawingHistory.forEach(line => {
+                drawingCtx.beginPath();
+                drawingCtx.moveTo(line.from.x, line.from.y);
+                drawingCtx.lineTo(line.to.x, line.to.y);
+
+                // When drawing in real time, apply transparent erase effect
+                applyBrushSettings(drawingCtx, line);
+
+                drawingCtx.stroke();
+
+                // Reset line dash and global alpha back to full
+                drawingCtx.setLineDash([]);
+                drawingCtx.globalAlpha = 1.0;
+            });
+
+            // Draw a pointer for the user's index finger, even when not drawing
+            drawingCtx.globalCompositeOperation = 'source-over'; // Reset to default
+            if (lastPoint) {
+                drawingCtx.beginPath();
+                // Pointer size is half the brush size plus a small offset for visibility
+                const pointerSize = brushSize / 2 + 3;
+                drawingCtx.arc(lastPoint.x, lastPoint.y, pointerSize, 0, 2 * Math.PI);
+                drawingCtx.fillStyle = isErasing ? '#FFFFFF' : brushColor;
+                drawingCtx.fill();
+            }
+
+            hands.send({ image: videoElement });
+            requestAnimationFrame(renderLoop);
+        };
+
+        async function startApp() {
+            try {
+                await hands.initialize();
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                videoElement.srcObject = stream;
+
+                videoElement.onloadeddata = () => {
+                    videoCanvas.width = videoElement.videoWidth;
+                    videoCanvas.height = videoElement.videoHeight;
+                    drawingCanvas.width = videoElement.videoWidth;
+                    drawingCanvas.height = videoElement.videoHeight;
+                    brushColor = colorPicker.value;
+                    setStatus('Ready to draw. Webcam visible.');
+                    // Renamed toggleViewBtn to Toggle Background in HTML but the logic remains the same
+                    // toggleViewBtn.textContent = 'Hide Webcam'; // Removed redundant text update
+                    updateActiveButtons();
+                    renderLoop();
+                };
+            } catch (err) {
+                console.error('Error during app startup: ', err);
+                
+                // Provide specific error messages based on error type
+                if (err.name === 'NotReadableError') {
+                    setStatus('Error: Camera is already in use by another application. Please close other camera apps and refresh the page.');
+                } else if (err.name === 'NotAllowedError') {
+                    setStatus('Error: Camera permission denied. Please allow camera access and refresh the page.');
+                } else if (err.name === 'NotFoundError') {
+                    setStatus('Error: No camera found. Please connect a camera and refresh the page.');
+                } else if (err.name === 'NotSupportedError') {
+                    setStatus('Error: Camera not supported in this browser. Please use Chrome, Firefox, or Edge.');
+                } else {
+                    setStatus('Error: Could not start the app. Please check webcam permissions and try again.');
+                }
+            }
+        }
+
+        clearBtn.addEventListener('click', () => {
+            drawingHistory = [];
+            setStatus('Canvas cleared!');
+        });
+
+        // Function to draw history onto a temporary canvas, based on a specific mode
+        const drawHistorySnapshot = (ctx, history, isWhiteBgMode) => {
+            // 1. Draw all drawing strokes (source-over)
+            history.forEach(line => {
+                if (line.tool === 'draw') {
+                    ctx.beginPath();
+                    ctx.moveTo(line.from.x, line.from.y);
+                    ctx.lineTo(line.to.x, line.to.y);
+
+                    applyBrushSettings(ctx, line); // Re-apply brush settings (color, alpha, dash, etc.)
+                    ctx.globalCompositeOperation = 'source-over'; // Force draw on top
+
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.globalAlpha = 1.0;
+                }
+            });
+
+            // 2. Draw all erasure strokes
+            history.forEach(line => {
+                if (line.tool === 'erase') {
+                    ctx.beginPath();
+                    ctx.moveTo(line.from.x, line.from.y);
+                    ctx.lineTo(line.to.x, line.to.y);
+
+                    ctx.lineWidth = line.size;
+
+                    if (isWhiteBgMode) {
+                        // For white background save: paint white over the drawn lines
+                        ctx.globalCompositeOperation = 'source-over';
+                        ctx.strokeStyle = WHITE_BACKGROUND;
+                    } else {
+                        // For webcam save: cut a transparent hole into the drawing layer
+                        ctx.globalCompositeOperation = 'destination-out';
+                        ctx.strokeStyle = 'rgba(0,0,0,1)';
+                    }
+
+                    ctx.stroke();
+                    ctx.globalCompositeOperation = 'source-over'; // Reset
+                }
+            });
+        }
+
+
+        // REFACTORED saveDrawing function
+        const saveDrawing = (backgroundType) => {
+            const isWhiteBg = backgroundType === 'white';
+
+            // --- 1. Setup temporary buffer for the drawing layer (Always starts transparent) ---
+            const drawingBuffer = document.createElement('canvas');
+            drawingBuffer.width = drawingCanvas.width;
+            drawingBuffer.height = drawingCanvas.height;
+            const bufferCtx = drawingBuffer.getContext('2d');
+
+            // Draw all lines onto the buffer using the appropriate erase mode
+            // This buffer is critical for webcam save as it contains the drawing with TRANSPARENT holes for erasures.
+            drawHistorySnapshot(bufferCtx, drawingHistory, isWhiteBg);
+
+            // --- 2. Setup final output canvas ---
+            const finalCanvas = document.createElement('canvas');
+            finalCanvas.width = drawingCanvas.width;
+            finalCanvas.height = drawingCanvas.height;
+            const finalCtx = finalCanvas.getContext('2d');
+
+            // --- 3. Draw Background onto finalCanvas ---
+            if (isWhiteBg) {
+                // Draw solid white background
+                finalCtx.fillStyle = WHITE_BACKGROUND;
+                finalCtx.fillRect(0, 0, finalCanvas.width, finalCtx.canvas.height);
+            } else { // 'webcam'
+                // Draw the video feed (non-mirrored) as the opaque base layer
+                finalCtx.save();
+                finalCtx.scale(-1, 1);
+                finalCtx.drawImage(videoElement, -finalCanvas.width, 0, finalCanvas.width, finalCanvas.height);
+                finalCtx.restore();
+            }
+
+            // --- 4. Draw Drawing Layer (from buffer) onto Final Output Canvas ---
+            // If Webcam save: drawingBuffer has transparent holes, revealing the webcam video in finalCtx.
+            // If White BG save: drawingBuffer has white painted over the erase marks, seamlessly blending with the white BG in finalCtx.
+            finalCtx.drawImage(drawingBuffer, 0, 0);
+
+            // --- 5. Trigger Download ---
+            const filename = backgroundType === 'webcam' ? 'air-drawing-webcam.png' : 'air-drawing-white-bg.png';
+            const dataURL = finalCanvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.href = dataURL;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setStatus(`Drawing saved with ${backgroundType} background!`);
+        }
+
+        // New consolidated Save Drawing button handler
+        saveBtn.addEventListener('click', () => {
+            const backgroundType = showVideo ? 'webcam' : 'white';
+            saveDrawing(backgroundType);
+        });
+
+        toggleViewBtn.addEventListener('click', () => {
+            showVideo = !showVideo;
+            updateActiveButtons(); // Update icon immediately
+
+            if (showVideo) {
+                setStatus('Webcam visible (saving captures video)');
+            } else {
+                setStatus('Webcam hidden (saving captures white background)');
+            }
+        });
+
+        colorPicker.addEventListener('input', (event) => {
+            isErasing = false;
+            brushColor = event.target.value;
+            updateActiveButtons();
+            setStatus(`Color changed to: ${brushColor}`);
+        });
+
+        // Event Listener for Brush Size Slider
+        brushSizeSlider.addEventListener('input', (event) => {
+            brushSize = parseInt(event.target.value);
+            // Update status without changing tool state
+            const currentTool = isErasing ? 'Eraser' : 'Brush';
+            setStatus(`${currentTool} size changed to: ${brushSize}`);
+        });
+
+        // NEW Event Listener for Brush Type Selector
+        brushTypeSelector.addEventListener('change', (event) => {
+            brushType = event.target.value;
+            isErasing = false; // Selecting a new brush turns off the eraser
+            updateActiveButtons();
+
+            // Get the display name from the selected option text
+            const displayName = event.target.options[event.target.selectedIndex].text;
+            setStatus(`Brush type set to: ${displayName}`);
+        });
+
+        eraserBtn.addEventListener('click', () => {
+            isErasing = true;
+            updateActiveButtons();
+            setStatus('Eraser selected!');
+        });
+
+        // Help modal event listeners
+        helpBtn.addEventListener('click', () => {
+            helpModal.style.display = 'block';
+        });
+
+        closeHelpBtn.addEventListener('click', () => {
+            helpModal.style.display = 'none';
+        });
+
+        // Close help modal when clicking outside of it
+        helpModal.addEventListener('click', (event) => {
+            if (event.target === helpModal) {
+                helpModal.style.display = 'none';
+            }
+        });
+
+        // Close help modal with Escape key
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && helpModal.style.display === 'block') {
+                helpModal.style.display = 'none';
+            }
+        });
+
+        startApp();
+    </script>
+</body>
+
+</html>

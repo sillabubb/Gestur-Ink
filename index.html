@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Drawing App</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #121212;
+            color: #E0E0E0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            gap: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+            align-items: center;
+        }
+
+        h1 {
+            color: #4CAF50;
+            font-weight: 700;
+            text-align: center;
+            font-size: 2.5rem;
+            margin: 0;
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 720px;
+            aspect-ratio: 16 / 9;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+            background-color: #000;
+        }
+
+        #video-canvas, #drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        #drawing-canvas {
+            z-index: 10;
+        }
+
+        #offscreen-video {
+            display: none;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            align-items: center;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .color-palette {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .color-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .color-button.active {
+            border: 3px solid #E0E0E0;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        .tool-button {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .tool-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .tool-button.active {
+            box-shadow: 0 0 10px 2px #E0E0E0;
+        }
+        
+        #save-with-webcam-btn {
+            background-color: #4CAF50;
+            color: #fff;
+        }
+        
+        #save-with-white-bg-btn {
+            background-color: #607D8B;
+            color: #fff;
+        }
+
+        #clear-btn {
+            background-color: #F44336;
+            color: #fff;
+        }
+        
+        #toggle-view-btn {
+            background-color: #2196F3;
+            color: #fff;
+        }
+        
+        #eraser-btn {
+            background-color: #BDBDBD;
+            color: #fff;
+        }
+
+        .status-box {
+            background-color: #1E1E1E;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1rem;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        #status-message {
+            color: #FFC107;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Air Drawing App</h1>
+        <p class="status-box">Status: <span id="status-message">Loading...</span></p>
+
+        <div class="video-container">
+            <!-- This canvas will display the video feed -->
+            <canvas id="video-canvas"></canvas>
+            <!-- This canvas will display the drawing -->
+            <canvas id="drawing-canvas"></canvas>
+            <!-- A hidden video element to capture the webcam stream -->
+            <video id="offscreen-video" autoplay></video>
+        </div>
+
+        <div class="controls">
+            <div class="button-group">
+                <button id="save-with-webcam-btn" class="tool-button">Save with Webcam</button>
+                <button id="save-with-white-bg-btn" class="tool-button">Save with White BG</button>
+                <button id="toggle-view-btn" class="tool-button">Hide Webcam</button>
+            </div>
+            
+            <div class="color-palette">
+                <button class="color-button active" data-color="#F44336" style="background-color: #F44336;"></button>
+                <button class="color-button" data-color="#2196F3" style="background-color: #2196F3;"></button>
+                <button class="color-button" data-color="#4CAF50" style="background-color: #4CAF50;"></button>
+                <button class="color-button" data-color="#FFEB3B" style="background-color: #FFEB3B;"></button>
+            </div>
+            <div class="button-group">
+                <button id="eraser-btn" class="tool-button">Eraser</button>
+                <button id="clear-btn" class="tool-button">Clear Canvas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MediaPipe and TensorFlow.js Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script>
+        const videoCanvas = document.getElementById('video-canvas');
+        const videoCtx = videoCanvas.getContext('2d');
+        const drawingCanvas = document.getElementById('drawing-canvas');
+        const drawingCtx = drawingCanvas.getContext('2d');
+        const videoElement = document.getElementById('offscreen-video');
+        const statusMessage = document.getElementById('status-message');
+        const saveWithWebcamBtn = document.getElementById('save-with-webcam-btn');
+        const saveWithWhiteBgBtn = document.getElementById('save-with-white-bg-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const toggleViewBtn = document.getElementById('toggle-view-btn');
+        const colorButtons = document.querySelectorAll('.color-button');
+        const eraserBtn = document.getElementById('eraser-btn');
+
+        let lastPoint = null;
+        let drawingHistory = [];
+        const BACKGROUND_COLOR = '#121212';
+        const WHITE_BACKGROUND = '#FFFFFF';
+        const drawingColors = ['#F44336', '#2196F3', '#4CAF50', '#FFEB3B'];
+        let brushColor = drawingColors[0];
+        let brushSize = 5;
+        let isDrawing = false;
+        let isErasing = false;
+        let showVideo = true;
+
+        // Constants for hand gesture detection
+        const INDEX_FINGER_TIP = 8;
+        const MIDDLE_FINGER_TIP = 12;
+        const RING_FINGER_TIP = 16;
+        const PINKY_FINGER_TIP = 20;
+        const ERASER_SIZE = 25;
+
+        const setStatus = (message) => {
+            statusMessage.textContent = message;
+        };
+        
+        const updateActiveButtons = () => {
+            colorButtons.forEach(btn => {
+                if (btn.dataset.color === brushColor && !isErasing) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            if (isErasing) {
+                eraserBtn.classList.add('active');
+            } else {
+                eraserBtn.classList.remove('active');
+            }
+        };
+
+        const isDrawingGesture = (landmarks) => {
+            if (!landmarks) return false;
+            // Check if index finger is higher than middle, ring, and pinky fingers
+            return landmarks[INDEX_FINGER_TIP].y < landmarks[MIDDLE_FINGER_TIP].y &&
+                   landmarks[INDEX_FINGER_TIP].y < landmarks[RING_FINGER_TIP].y &&
+                   landmarks[INDEX_FINGER_TIP].y < landmarks[PINKY_FINGER_TIP].y;
+        };
+
+        const hands = new Hands({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+            }
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+
+        hands.onResults((results) => {
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                const indexTip = landmarks[INDEX_FINGER_TIP];
+                
+                // We're forcing a non-mirrored video view, so we need to flip the x-coordinate from MediaPipe
+                const x = drawingCanvas.width - (indexTip.x * drawingCanvas.width);
+                const y = indexTip.y * drawingCanvas.height;
+
+                if (isDrawingGesture(landmarks)) {
+                    setStatus(isErasing ? 'Erasing...' : 'Drawing...');
+                    if (!isDrawing) {
+                        isDrawing = true;
+                        lastPoint = { x, y };
+                    }
+                    // Save the line segment with the correct tool type and properties
+                    drawingHistory.push({ 
+                        from: lastPoint, 
+                        to: { x, y }, 
+                        color: isErasing ? null : brushColor, 
+                        size: isErasing ? ERASER_SIZE : brushSize,
+                        tool: isErasing ? 'erase' : 'draw'
+                    });
+                    lastPoint = { x, y };
+                } else {
+                    isDrawing = false;
+                    lastPoint = null;
+                    setStatus('Ready to draw. Point your index finger to start.');
+                }
+            } else {
+                isDrawing = false;
+                lastPoint = null;
+                setStatus('No hand detected. Please show your hand to the camera.');
+            }
+        });
+        
+        const renderLoop = () => {
+            videoCtx.save();
+            // Clear the canvas to draw the new frame
+            videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
+            
+            // Draw the video feed non-mirrored
+            if (showVideo) {
+                // Flip the context horizontally to counteract the default mirrored video feed
+                videoCtx.scale(-1, 1);
+                videoCtx.drawImage(videoElement, -videoCanvas.width, 0, videoCanvas.width, videoCanvas.height);
+            }
+            videoCtx.restore();
+
+            drawingCtx.clearRect(0, 0, drawingCanvas.width, drawingCanvas.height);
+            // Draw all the stored lines from the history array on the drawing canvas
+            drawingHistory.forEach(line => {
+                drawingCtx.beginPath();
+                drawingCtx.moveTo(line.from.x, line.from.y);
+                drawingCtx.lineTo(line.to.x, line.to.y);
+                drawingCtx.lineWidth = line.size;
+                drawingCtx.lineCap = 'round';
+                
+                if (line.tool === 'erase') {
+                    drawingCtx.globalCompositeOperation = 'destination-out';
+                    drawingCtx.strokeStyle = 'rgba(0,0,0,1)';
+                    drawingCtx.stroke();
+                } else {
+                    drawingCtx.globalCompositeOperation = 'source-over';
+                    drawingCtx.strokeStyle = line.color;
+                    drawingCtx.stroke();
+                }
+            });
+
+            // Draw a pointer for the user's index finger, even when not drawing
+            drawingCtx.globalCompositeOperation = 'source-over'; // Reset to default
+            if (lastPoint) {
+                drawingCtx.beginPath();
+                drawingCtx.arc(lastPoint.x, lastPoint.y, isErasing ? ERASER_SIZE / 2 : brushSize + 5, 0, 2 * Math.PI);
+                drawingCtx.fillStyle = isErasing ? '#FFFFFF' : brushColor;
+                drawingCtx.fill();
+            }
+
+            hands.send({ image: videoElement });
+            requestAnimationFrame(renderLoop);
+        };
+
+        async function startApp() {
+            try {
+                await hands.initialize();
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                videoElement.srcObject = stream;
+                
+                videoElement.onloadeddata = () => {
+                    videoCanvas.width = videoElement.videoWidth;
+                    videoCanvas.height = videoElement.videoHeight;
+                    drawingCanvas.width = videoElement.videoWidth;
+                    drawingCanvas.height = videoElement.videoHeight;
+                    setStatus('Ready to draw. Show your hand to the camera!');
+                    updateActiveButtons(); // Set initial active color and tool
+                    renderLoop();
+                };
+            } catch (err) {
+                setStatus('Error: Could not start the app. Please check webcam permissions.');
+                console.error('Error during app startup: ', err);
+            }
+        }
+        
+        clearBtn.addEventListener('click', () => {
+            drawingHistory = [];
+            setStatus('Canvas cleared!');
+        });
+
+        const saveAsPng = (backgroundColor, filename) => {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = drawingCanvas.width;
+            tempCanvas.height = drawingCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+            
+            // Fill the temporary canvas with the selected background color
+            tempCtx.fillStyle = backgroundColor;
+            tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            
+            // Draw the drawing canvas on top of the background
+            tempCtx.drawImage(drawingCanvas, 0, 0);
+
+            const dataURL = tempCanvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.href = dataURL;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setStatus(`Drawing saved as ${filename}!`);
+        }
+
+        saveWithWhiteBgBtn.addEventListener('click', () => {
+             // Redraw the drawing history with a white background
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = drawingCanvas.width;
+            tempCanvas.height = drawingCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            tempCtx.fillStyle = WHITE_BACKGROUND;
+            tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+            
+            drawingHistory.forEach(line => {
+                tempCtx.beginPath();
+                tempCtx.moveTo(line.from.x, line.from.y);
+                tempCtx.lineTo(line.to.x, line.to.y);
+                tempCtx.lineWidth = line.size;
+                tempCtx.lineCap = 'round';
+                
+                if (line.tool === 'erase') {
+                    tempCtx.globalCompositeOperation = 'destination-out';
+                    tempCtx.strokeStyle = 'rgba(0,0,0,1)';
+                    tempCtx.stroke();
+                } else {
+                    tempCtx.globalCompositeOperation = 'source-over';
+                    tempCtx.strokeStyle = line.color;
+                    tempCtx.stroke();
+                }
+            });
+            const dataURL = tempCanvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.href = dataURL;
+            link.download = 'air-drawing-white-bg.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setStatus('Drawing saved with white background!');
+        });
+
+        saveWithWebcamBtn.addEventListener('click', () => {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = videoCanvas.width;
+            tempCanvas.height = videoCanvas.height;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            // Draw the un-mirrored video feed first
+            tempCtx.save();
+            tempCtx.scale(-1, 1);
+            tempCtx.drawImage(videoElement, -tempCanvas.width, 0, tempCanvas.width, tempCanvas.height);
+            tempCtx.restore();
+
+            // Draw the drawing history on top
+            drawingHistory.forEach(line => {
+                tempCtx.beginPath();
+                tempCtx.moveTo(line.from.x, line.from.y);
+                tempCtx.lineTo(line.to.x, line.to.y);
+                tempCtx.lineWidth = line.size;
+                tempCtx.lineCap = 'round';
+
+                if (line.tool === 'erase') {
+                    tempCtx.globalCompositeOperation = 'destination-out';
+                    tempCtx.strokeStyle = 'rgba(0,0,0,1)';
+                    tempCtx.stroke();
+                } else {
+                    tempCtx.globalCompositeOperation = 'source-over';
+                    tempCtx.strokeStyle = line.color;
+                    tempCtx.stroke();
+                }
+            });
+
+            const dataURL = tempCanvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.href = dataURL;
+            link.download = 'air-drawing-webcam.png';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setStatus('Drawing saved with webcam background!');
+        });
+        
+        toggleViewBtn.addEventListener('click', () => {
+            showVideo = !showVideo;
+            toggleViewBtn.textContent = showVideo ? 'Hide Webcam' : 'Show Webcam';
+            videoCanvas.style.display = showVideo ? 'block' : 'none';
+        });
+        
+        colorButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                isErasing = false;
+                brushColor = button.dataset.color;
+                updateActiveButtons();
+                setStatus(`Color changed to: ${brushColor}`);
+            });
+        });
+
+        eraserBtn.addEventListener('click', () => {
+            isErasing = true;
+            updateActiveButtons();
+            setStatus('Eraser selected!');
+        });
+
+        startApp();
+    </script>
+</body>
+</html>
